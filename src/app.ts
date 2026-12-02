@@ -9,8 +9,11 @@ app.use(helmet());
 app.use(cors());
 app.use(express.json());
 
-// TODO: Add routes here
-// app.use(router);
+app.get('/health', (_request, response) => {
+  response.status(200).json({ status: 'ok' });
+});
+
+// Registre as rotas da aplicação aqui, ex.: app.use(router);
 
 app.use(errorHandler);
 
