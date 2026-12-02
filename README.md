@@ -11,13 +11,13 @@ Template backend em **Node.js + TypeScript** focado em **qualidade, padronizaç�
 ## 🚀 Stack e Tecnologias
 
 * **Node.js** + **TypeScript**
-* **ESLint** (configuração rigorosa)
-* **Prettier** (formatação padronizada)
-* **Husky** + **lint-staged**
-* **Jest** (testes unitários e integração)
-* **Zod** (validação de dados e ambiente)
-* **Swagger / OpenAPI** (documentação automática)
-* **Logger estruturado** (Pino ou Winston)
+* **Express 5** com **Helmet** (headers de segurança) e **CORS**
+* **Zod** (validação de variáveis de ambiente e de dados)
+* **Winston** (logger estruturado em JSON)
+* **Jest** + **Supertest** (testes unitários e de integração HTTP)
+* **ESLint** (configuração rigorosa) + **Prettier**
+* **Husky** + **lint-staged** (checagem no pre-commit)
+* **GitHub Actions** (lint, typecheck, testes com cobertura e build)
 
 ---
 
@@ -25,14 +25,24 @@ Template backend em **Node.js + TypeScript** focado em **qualidade, padronizaç�
 
 ```text
 src/
-├─ domain/            # Entidades e regras centrais do negócio
-├─ application/       # Casos de uso (services / use cases)
-├─ infrastructure/    # Banco de dados, APIs externas, providers
-├─ interfaces/        # Controllers, rotas e DTOs
-├─ shared/            # Logger, erros, helpers, configs
+├─ controllers/       # Controllers HTTP (vazio, pronto para uso)
+├─ domain/            # Entidades e regras centrais do negócio (vazio)
+├─ infra/
+│  └─ logger.ts       # Logger estruturado (Winston)
+├─ middlewares/
+│  └─ errorHandler.ts # Tratamento centralizado de erros (AppError, ZodError, 500)
+├─ repositories/      # Acesso a dados (vazio)
+├─ services/          # Casos de uso / regras de aplicação (vazio)
+├─ utils/
+│  └─ AppError.ts     # Erro de aplicação com status HTTP
+├─ app.ts             # Instância do Express, middlewares e rotas (GET /health)
 ├─ env.ts             # Validação de variáveis de ambiente (Zod)
-└─ server.ts          # Bootstrap da aplicação
+└─ server.ts          # Bootstrap: sobe o servidor e faz graceful shutdown
+tests/                # Testes Jest + Supertest
+docs/                 # Documentação publicada com Docsify (GitHub Pages)
 ```
+
+As pastas marcadas como vazias existem só com `.gitkeep` e servem de ponto de partida para o código do projeto.
 
 ### Princípios adotados
 
@@ -66,17 +76,20 @@ npm install
 npm run dev        # Executa em modo desenvolvimento
 npm run build      # Build para produção
 npm run start      # Executa build
-npm run lint       # Verifica padrões de código
+npm run lint       # Verifica padrões de código (com --fix)
+npm run format     # Formata o código com Prettier
+npm run typecheck  # Checagem de tipos sem gerar build
 npm run test       # Executa testes
-npm run test:cov   # Testes com cobertura
+npm run test:cov   # Testes com cobertura (mínimo de 90%)
 ```
 
 ---
 
 ## 🧪 Testes
 
-* **Framework**: Jest
-* **Cobertura mínima**: 90%
+* **Framework**: Jest + Supertest
+* **Cobertura mínima**: 90% (medida sobre todo o `src/`, exceto `server.ts`)
+* Testes atuais cobrem: rota `/health`, headers do Helmet e CORS, `errorHandler` (AppError, ZodError e erro genérico), `AppError` e validação de `env.ts`
 * Prioridade para:
 
   * Regras de negócio
@@ -109,16 +122,9 @@ Arquivo obrigatório:
 
 ## 📘 Documentação da API
 
-* Swagger / OpenAPI
-* Geração automática via `zod-to-openapi`
-* Documentação sempre sincronizada com o código
-* Exemplos de request e response
+A pasta `docs/` é publicada com Docsify no GitHub Pages.
 
-Acesse:
-
-```text
-http://localhost:PORT/docs
-```
+A geração de Swagger / OpenAPI a partir dos schemas Zod (`zod-to-openapi`) é o próximo passo planejado e ainda não está configurada neste template.
 
 ---
 
@@ -143,20 +149,22 @@ Logs devem conter:
 
 ## 🔐 Segurança
 
-* Validação obrigatória de todos os inputs
-* Rate limit para endpoints sensíveis
-* Headers de segurança
+* Headers de segurança com Helmet (já configurado)
+* Erros 500 não expõem detalhes internos na resposta (já configurado)
+* Validação obrigatória de todos os inputs com Zod
+* Rate limit para endpoints sensíveis (recomendado, não incluso)
 * Nunca versionar secrets ou tokens
 
 ---
 
-## 🚦 CI/CD (Recomendado)
+## 🚦 CI/CD
 
-Pipeline mínimo:
+O workflow `.github/workflows/ci.yml` roda em push e pull request para `main`:
 
 1. Lint
-2. Testes
-3. Build
+2. Typecheck
+3. Testes com cobertura mínima de 90%
+4. Build
 
 Falha em qualquer etapa deve bloquear o merge.
 
